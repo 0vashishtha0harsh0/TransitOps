@@ -33,3 +33,7 @@ body::selection {
 .glass-card {
   @apply border border-white/15 bg-white/10 backdrop-blur-2xl shadow-card;
 }
+
+.font-handwritten {
+  font-family: 'Comic Sans MS', 'Comic Sans', cursive;
+}
