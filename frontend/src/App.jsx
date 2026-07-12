@@ -10,9 +10,9 @@ import Reports from "./pages/Reports";
 import AppLayout from "./components/layout/AppLayout";
 import ProtectedRoute from "./components/layout/ProtectedRoute";
 
-function withLayout(Page) {
+function withLayout(Page, roles = []) {
   return (
-    <ProtectedRoute>
+    <ProtectedRoute roles={roles}>
       <AppLayout>
         <Page />
       </AppLayout>
@@ -24,13 +24,13 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
-      <Route path="/dashboard" element={withLayout(Dashboard)} />
-      <Route path="/fleet" element={withLayout(VehicleRegistry)} />
-      <Route path="/drivers" element={withLayout(Drivers)} />
-      <Route path="/trips" element={withLayout(TripDispatcher)} />
-      <Route path="/maintenance" element={withLayout(Maintenance)} />
-      <Route path="/fuel-expenses" element={withLayout(FuelExpenses)} />
-      <Route path="/reports" element={withLayout(Reports)} />
+      <Route path="/dashboard" element={withLayout(Dashboard, ["FleetManager", "Dispatcher", "SafetyOfficer", "FinancialAnalyst"])} />
+      <Route path="/fleet" element={withLayout(VehicleRegistry, ["FleetManager"])} />
+      <Route path="/drivers" element={withLayout(Drivers, ["FleetManager", "SafetyOfficer"])} />
+      <Route path="/trips" element={withLayout(TripDispatcher, ["FleetManager", "Dispatcher"])} />
+      <Route path="/maintenance" element={withLayout(Maintenance, ["FleetManager"])} />
+      <Route path="/fuel-expenses" element={withLayout(FuelExpenses, ["FleetManager", "FinancialAnalyst"])} />
+      <Route path="/reports" element={withLayout(Reports, ["FleetManager", "FinancialAnalyst"])} />
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>

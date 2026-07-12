@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -35,5 +37,13 @@ body::selection {
 }
 
 .font-handwritten {
-  font-family: 'Comic Sans MS', 'Comic Sans', cursive;
+  font-family: 'Patrick Hand', cursive;
+}
+
+.sketch-input {
+  @apply w-full rounded-[26px] border border-slate-700 bg-slate-950/90 px-4 py-3 text-sm text-slate-100 outline-none transition shadow-[0_0_0_1px_rgba(148,163,184,0.2)];
+}
+
+.sketch-input:focus {
+  @apply border-orange-400 ring-2 ring-orange-400/20;
 }
