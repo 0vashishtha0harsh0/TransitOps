@@ -11,8 +11,11 @@ export default function Modal({ open, onClose, title, description, children }) {
     const modalNode = modalRef.current;
     const focusableSelector = "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])";
 
-    const focusableElements = modalNode?.querySelectorAll(focusableSelector) ?? [];
-    const firstFocusable = focusableElements[0] ?? closeButtonRef.current;
+    const focusableElements = Array.from(modalNode?.querySelectorAll(focusableSelector) ?? []);
+    const firstFocusable = focusableElements.find((element) => {
+      const tag = element.tagName.toLowerCase();
+      return tag === "input" || tag === "select" || tag === "textarea";
+    }) ?? focusableElements[0] ?? closeButtonRef.current;
     const lastFocusable = focusableElements[focusableElements.length - 1] ?? closeButtonRef.current;
 
     firstFocusable?.focus();

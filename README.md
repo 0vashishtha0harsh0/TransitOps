@@ -11,6 +11,15 @@ A transport operations dashboard with a React + Vite frontend and an Express + S
 
 Install dependencies separately for each folder.
 
+## Demo Credentials
+
+The backend seed includes the following demo users. All users use the same password:
+
+- `fleet@transitops.in` / `password123` — Fleet Manager
+- `dispatcher@transitops.in` / `password123` — Dispatcher
+- `safety@transitops.in` / `password123` — Safety Officer
+- `finance@transitops.in` / `password123` — Financial Analyst
+
 ### Frontend
 
 ```bash
