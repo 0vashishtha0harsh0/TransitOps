@@ -1,4 +1,22 @@
-const app = require('./app');
-const PORT = process.env.PORT || 4000;
+require("dotenv").config();
+const app = require("./app");
+const { sequelize } = require("./models");
 
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+const PORT = process.env.PORT || 5000;
+
+async function start() {
+  try {
+    await sequelize.authenticate();
+    await sequelize.sync(); // creates tables if they don't exist
+    console.log("Database connected & synced.");
+
+    app.listen(PORT, () => {
+      console.log(`TransitOps backend running on http://localhost:${PORT}`);
+    });
+  } catch (err) {
+    console.error("Failed to start server:", err);
+    process.exit(1);
+  }
+}
+
+start();
