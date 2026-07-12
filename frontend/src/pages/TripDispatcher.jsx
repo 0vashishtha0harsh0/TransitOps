@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { getTrips, createTrip, dispatchTrip, completeTrip, cancelTrip } from "../api/trips";
 import { getDispatchPoolVehicles } from "../api/vehicles";
 import { getDispatchPoolDrivers } from "../api/drivers";
 import StatusBadge from "../components/ui/StatusBadge";
+import Modal from "../components/ui/Modal";
 
 const EMPTY_FORM = { source: "", destination: "", vehicleId: "", driverId: "", cargoWeight: "", plannedDistance: "", revenue: "" };
+const EMPTY_COMPLETE_FORM = { finalOdometer: "", fuelConsumed: "" };
 
 export default function TripDispatcher() {
   const [trips, setTrips] = useState([]);
@@ -13,6 +15,12 @@ export default function TripDispatcher() {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [error, setError] = useState("");
+  const [completeError, setCompleteError] = useState("");
+  const [showCompleteModal, setShowCompleteModal] = useState(false);
+  const [selectedTrip, setSelectedTrip] = useState(null);
+  const [completeForm, setCompleteForm] = useState(EMPTY_COMPLETE_FORM);
+  const [tripSearch, setTripSearch] = useState("");
+  const [sortConfig, setSortConfig] = useState({ key: "", direction: "asc" });
 
   async function loadAll() {
     const [tripsRes, vehiclesRes, driversRes] = await Promise.all([
@@ -23,6 +31,13 @@ export default function TripDispatcher() {
     setTrips(tripsRes.data);
     setVehicles(vehiclesRes.data);
     setDrivers(driversRes.data);
+  }
+
+  function toggleSort(key) {
+    setSortConfig((prev) => ({
+      key,
+      direction: prev.key === key && prev.direction === "asc" ? "desc" : "asc",
+    }));
   }
 
   useEffect(() => {
@@ -47,15 +62,25 @@ export default function TripDispatcher() {
     }
   }
 
+  function resetCompleteModal() {
+    setCompleteError("");
+    setCompleteForm(EMPTY_COMPLETE_FORM);
+    setSelectedTrip(null);
+    setShowCompleteModal(false);
+  }
+
   async function handleAction(action, id) {
     try {
       if (action === "dispatch") await dispatchTrip(id);
       if (action === "cancel") await cancelTrip(id);
       if (action === "complete") {
-        const finalOdometer = prompt("Enter final odometer reading:");
-        const fuelConsumed = prompt("Enter fuel consumed (liters):");
-        if (finalOdometer === null) return;
-        await completeTrip(id, { finalOdometer: Number(finalOdometer), fuelConsumed: Number(fuelConsumed) || 0 });
+        const trip = trips.find((t) => t.id === id);
+        if (!trip) return;
+        setSelectedTrip(trip);
+        setCompleteError("");
+        setCompleteForm(EMPTY_COMPLETE_FORM);
+        setShowCompleteModal(true);
+        return;
       }
       loadAll();
     } catch (err) {
@@ -63,16 +88,75 @@ export default function TripDispatcher() {
     }
   }
 
+  async function handleCompleteSubmit(e) {
+    e.preventDefault();
+    if (!selectedTrip) return;
+    setCompleteError("");
+
+    try {
+      await completeTrip(selectedTrip.id, {
+        finalOdometer: Number(completeForm.finalOdometer),
+        fuelConsumed: Number(completeForm.fuelConsumed) || 0,
+      });
+      resetCompleteModal();
+      loadAll();
+    } catch (err) {
+      setCompleteError(err.response?.data?.message || "Failed to complete trip.");
+    }
+  }
+
+  const filteredTrips = useMemo(() => {
+    const normalizedQuery = tripSearch.trim().toLowerCase();
+    let list = trips.filter((t) => {
+      if (!normalizedQuery) return true;
+      const values = [t.source, t.destination, t.status, t.Vehicle?.regNumber, t.Driver?.name]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return values.includes(normalizedQuery);
+    });
+
+    if (sortConfig.key) {
+      list = [...list].sort((a, b) => {
+        const getValue = (item) => {
+          if (sortConfig.key === "vehicle") return item.Vehicle?.regNumber || "";
+          if (sortConfig.key === "driver") return item.Driver?.name || "";
+          return item[sortConfig.key] ?? "";
+        };
+
+        const aValue = getValue(a);
+        const bValue = getValue(b);
+
+        if (typeof aValue === "number" || typeof bValue === "number") {
+          return sortConfig.direction === "asc" ? aValue - bValue : bValue - aValue;
+        }
+        return sortConfig.direction === "asc"
+          ? String(aValue).localeCompare(String(bValue))
+          : String(bValue).localeCompare(String(aValue));
+      });
+    }
+
+    return list;
+  }, [trips, tripSearch, sortConfig]);
+
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-4">
         <div>
           <h2 className="text-xl font-bold">Trip Dispatcher</h2>
           <p className="text-sm text-gray-500">Create, dispatch, complete, and cancel trips</p>
         </div>
-        <button onClick={() => setShowForm((s) => !s)} className="bg-brand text-white text-sm px-4 py-2 rounded-md hover:bg-brand-light">
-          {showForm ? "Cancel" : "+ New Trip"}
-        </button>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <input
+            value={tripSearch}
+            onChange={(e) => setTripSearch(e.target.value)}
+            placeholder="Search trips..."
+            className="rounded-3xl border border-white/10 bg-slate-950/80 px-4 py-2 text-sm text-slate-100 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20"
+          />
+          <button onClick={() => setShowForm((s) => !s)} className="bg-brand text-white text-sm px-4 py-2 rounded-md hover:bg-brand-light">
+            {showForm ? "Cancel" : "+ New Trip"}
+          </button>
+        </div>
       </div>
 
       {showForm && (
@@ -107,16 +191,26 @@ export default function TripDispatcher() {
         <table className="w-full text-sm">
           <thead className="bg-gray-50 text-gray-500 text-xs uppercase">
             <tr>
-              <th className="text-left px-4 py-2">Route</th>
-              <th className="text-left px-4 py-2">Vehicle</th>
-              <th className="text-left px-4 py-2">Driver</th>
-              <th className="text-left px-4 py-2">Cargo</th>
-              <th className="text-left px-4 py-2">Status</th>
+              <th className="cursor-pointer text-left px-4 py-2" onClick={() => toggleSort("source") }>
+                Route
+              </th>
+              <th className="cursor-pointer text-left px-4 py-2" onClick={() => toggleSort("vehicle") }>
+                Vehicle
+              </th>
+              <th className="cursor-pointer text-left px-4 py-2" onClick={() => toggleSort("driver") }>
+                Driver
+              </th>
+              <th className="cursor-pointer text-left px-4 py-2" onClick={() => toggleSort("cargoWeight") }>
+                Cargo
+              </th>
+              <th className="cursor-pointer text-left px-4 py-2" onClick={() => toggleSort("status") }>
+                Status
+              </th>
               <th className="text-left px-4 py-2">Actions</th>
             </tr>
           </thead>
           <tbody>
-            {trips.map((t) => (
+            {filteredTrips.map((t) => (
               <tr key={t.id} className="border-t">
                 <td className="px-4 py-2">{t.source} → {t.destination}</td>
                 <td className="px-4 py-2">{t.Vehicle?.regNumber}</td>
@@ -139,14 +233,50 @@ export default function TripDispatcher() {
                 </td>
               </tr>
             ))}
-            {trips.length === 0 && (
+            {filteredTrips.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-gray-400">No trips yet.</td>
+                <td colSpan={6} className="px-4 py-6 text-center text-gray-400">No trips match the search.</td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
+
+      <Modal
+        open={showCompleteModal}
+        onClose={resetCompleteModal}
+        title="Complete Trip"
+        description={selectedTrip ? `Complete trip from ${selectedTrip.source} to ${selectedTrip.destination}` : "Complete the dispatched trip."}
+      >
+        <form onSubmit={handleCompleteSubmit} className="grid gap-4">
+          <input
+            required
+            type="number"
+            min="0"
+            placeholder="Final odometer reading"
+            value={completeForm.finalOdometer}
+            onChange={(e) => setCompleteForm({ ...completeForm, finalOdometer: e.target.value })}
+            className="rounded-3xl border border-white/10 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20"
+          />
+          <input
+            type="number"
+            min="0"
+            placeholder="Fuel consumed (liters)"
+            value={completeForm.fuelConsumed}
+            onChange={(e) => setCompleteForm({ ...completeForm, fuelConsumed: e.target.value })}
+            className="rounded-3xl border border-white/10 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20"
+          />
+          <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
+            <button type="button" onClick={resetCompleteModal} className="rounded-3xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-slate-200 hover:bg-slate-800">
+              Cancel
+            </button>
+            <button type="submit" className="rounded-3xl bg-gradient-to-r from-cyan-400 to-emerald-400 px-4 py-3 text-sm font-semibold text-slate-950 hover:scale-[1.01]">
+              Complete Trip
+            </button>
+          </div>
+          {completeError && <p className="rounded-3xl bg-rose-500/10 px-4 py-2 text-xs text-rose-200 ring-1 ring-rose-500/20">{completeError}</p>}
+        </form>
+      </Modal>
     </div>
   );
 }

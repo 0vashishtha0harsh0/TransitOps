@@ -4,23 +4,67 @@ const asyncHandler = require("../utils/asyncHandler");
 
 // GET /api/reports/dashboard -> KPIs for the Dashboard screen
 exports.dashboard = asyncHandler(async (req, res) => {
-  const [vehicles, drivers, trips] = await Promise.all([
+  const { region, type } = req.query;
+  const [vehicles, drivers, trips, maintenance] = await Promise.all([
     Vehicle.findAll(),
     Driver.findAll(),
     Trip.findAll(),
+    MaintenanceLog.findAll(),
   ]);
 
-  const activeVehicles = vehicles.filter((v) => v.status !== "Retired").length;
-  const availableVehicles = vehicles.filter((v) => v.status === "Available").length;
-  const inMaintenance = vehicles.filter((v) => v.status === "In Shop").length;
-  const activeTrips = trips.filter((t) => t.status === "Dispatched").length;
-  const pendingTrips = trips.filter((t) => t.status === "Draft").length;
+  const filteredVehicles = vehicles.filter((vehicle) => {
+    if (region && vehicle.region !== region) return false;
+    if (type && vehicle.type !== type) return false;
+    return true;
+  });
+
+  const filteredVehicleIds = filteredVehicles.map((v) => v.id);
+  const filteredTrips = trips.filter((trip) => filteredVehicleIds.includes(trip.vehicleId));
+  const filteredMaintenance = maintenance.filter((log) => filteredVehicleIds.includes(log.vehicleId));
+
+  const activeVehicles = filteredVehicles.filter((v) => v.status !== "Retired").length;
+  const availableVehicles = filteredVehicles.filter((v) => v.status === "Available").length;
+  const inMaintenance = filteredVehicles.filter((v) => v.status === "In Shop").length;
+  const activeTrips = filteredTrips.filter((t) => t.status === "Dispatched").length;
+  const pendingTrips = filteredTrips.filter((t) => t.status === "Draft").length;
   const driversOnDuty = drivers.filter((d) => d.status === "On Trip").length;
 
   const fleetUtilization =
-    vehicles.length > 0
-      ? Number((((vehicles.length - availableVehicles - inMaintenance) / vehicles.length) * 100).toFixed(1))
+    filteredVehicles.length > 0
+      ? Number((((filteredVehicles.length - availableVehicles - inMaintenance) / filteredVehicles.length) * 100).toFixed(1))
       : 0;
+
+  const typeBreakdown = Object.entries(
+    filteredVehicles.reduce((acc, vehicle) => {
+      acc[vehicle.type] = (acc[vehicle.type] || 0) + 1;
+      return acc;
+    }, {})
+  ).map(([name, count]) => ({ name, count }));
+
+  const statusBreakdown = Object.entries(
+    filteredVehicles.reduce((acc, vehicle) => {
+      acc[vehicle.status] = (acc[vehicle.status] || 0) + 1;
+      return acc;
+    }, {})
+  ).map(([name, count]) => ({ name, count }));
+
+  const regionBreakdown = Object.entries(
+    filteredVehicles.reduce((acc, vehicle) => {
+      acc[vehicle.region] = (acc[vehicle.region] || 0) + 1;
+      return acc;
+    }, {})
+  ).map(([name, count]) => ({ name, count }));
+
+  const completedTrips = filteredTrips.filter((t) => t.status === "Completed");
+  const totalDistance = completedTrips.reduce((sum, trip) => sum + (trip.actualDistance || 0), 0);
+  const totalFuel = completedTrips.reduce((sum, trip) => sum + (trip.fuelConsumed || 0), 0);
+  const avgFuelEfficiency = totalFuel > 0 ? Number((totalDistance / totalFuel).toFixed(2)) : 0;
+  const totalRevenue = completedTrips.reduce((sum, trip) => sum + (trip.revenue || 0), 0);
+  const avgTripDistance = completedTrips.length > 0 ? Number((totalDistance / completedTrips.length).toFixed(1)) : 0;
+  const maintenanceCost = filteredMaintenance.reduce((sum, log) => sum + (log.cost || 0), 0);
+
+  const regions = [...new Set(vehicles.map((vehicle) => vehicle.region))].sort();
+  const types = [...new Set(vehicles.map((vehicle) => vehicle.type))].sort();
 
   res.json({
     activeVehicles,
@@ -30,6 +74,19 @@ exports.dashboard = asyncHandler(async (req, res) => {
     pendingTrips,
     driversOnDuty,
     fleetUtilization,
+    avgFuelEfficiency,
+    totalRevenue: Number(totalRevenue.toFixed(2)),
+    avgTripDistance,
+    maintenanceCost: Number(maintenanceCost.toFixed(2)),
+    breakdowns: {
+      status: statusBreakdown,
+      type: typeBreakdown,
+      region: regionBreakdown,
+    },
+    filters: {
+      regions,
+      types,
+    },
   });
 });
 
