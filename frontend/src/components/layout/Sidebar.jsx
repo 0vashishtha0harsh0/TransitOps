@@ -16,20 +16,18 @@ export default function Sidebar() {
   const role = user?.role;
 
   return (
-    <aside className="w-72 shrink-0 overflow-hidden border-r border-white/10 bg-slate-950/95 text-slate-100 shadow-[8px_0_30px_-20px_rgba(15,23,42,0.45)] backdrop-blur-xl">
-      <div className="px-7 py-6 border-b border-white/10">
-        <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-3xl bg-gradient-to-br from-cyan-400 to-emerald-400 text-lg font-black text-slate-950 shadow-lg shadow-cyan-500/20">
-            T
-          </div>
-          <div>
-            <h1 className="text-lg font-semibold tracking-tight">TransitOps</h1>
-            <p className="text-xs uppercase tracking-[0.28em] text-slate-500">Control Center</p>
-          </div>
+    <aside className="sidebar-panel w-80 shrink-0 overflow-hidden px-6 py-6 text-slate-100">
+      <div className="mb-8 flex items-center gap-4 rounded-[28px] bg-slate-950/90 p-5 shadow-[0_20px_50px_rgba(15,23,42,0.18)]">
+        <div className="grid h-14 w-14 place-items-center rounded-3xl bg-gradient-to-br from-blue-500 to-cyan-500 text-lg font-semibold text-white shadow-xl">
+          T
+        </div>
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-white">TransitOps</h1>
+          <p className="mt-1 text-xs uppercase tracking-[0.28em] text-slate-400">Control Center</p>
         </div>
       </div>
 
-      <nav className="flex-1 px-3 py-6 space-y-1">
+      <nav className="flex flex-col gap-2">
         {links
           .filter((link) => link.roles.includes(role))
           .map((link) => (
@@ -37,21 +35,18 @@ export default function Sidebar() {
               key={link.to}
               to={link.to}
               className={({ isActive }) =>
-                `group flex items-center gap-3 rounded-3xl px-5 py-3 text-sm font-medium transition ${
-                  isActive
-                    ? "bg-slate-800 text-white shadow-[0_20px_50px_-30px_rgba(15,23,42,0.6)]"
-                    : "text-slate-400 hover:bg-slate-900/80 hover:text-white"
-                }`
+                `sidebar-link ${isActive ? 'sidebar-link-active text-slate-950' : 'text-slate-300 hover:text-white'}`
               }
             >
-              <span className="inline-block h-2.5 w-2.5 rounded-full bg-cyan-400/75 group-hover:bg-cyan-300/90" />
+              <span className="inline-flex h-2.5 w-2.5 rounded-full bg-blue-400 transition ${isActive ? 'bg-blue-500' : 'group-hover:bg-blue-300'}" />
               {link.label}
             </NavLink>
           ))}
       </nav>
 
-      <div className="px-7 py-5 border-t border-white/10 text-xs text-slate-500">
-        Smart dispatch, fuel, maintenance and reporting for your fleet.
+      <div className="mt-10 rounded-[28px] border border-slate-200 bg-slate-50 p-5 text-sm text-slate-600 shadow-card">
+        <div className="text-sm font-semibold text-slate-900">Fleet hub</div>
+        <p className="mt-2 leading-6 text-slate-500">Smart dispatch, fuel, maintenance and reporting for your fleet.</p>
       </div>
     </aside>
   );

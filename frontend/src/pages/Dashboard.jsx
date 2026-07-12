@@ -35,25 +35,25 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-8">
-      <div className="glass-card rounded-[32px] border-white/10 p-8 shadow-card animate-fadeIn">
+      <div className="rounded-[32px] border border-slate-200/70 bg-white/95 p-8 shadow-[0_28px_80px_rgba(15,23,42,0.08)] animate-fadeIn">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <p className="text-sm uppercase tracking-[0.32em] text-cyan-300/70">Live operations</p>
-            <h2 className="mt-2 text-3xl font-semibold text-white">Fleet performance dashboard</h2>
-            <p className="mt-2 max-w-2xl text-sm text-slate-300">Track fleet utilization, maintenance load, completed trips, and fuel efficiency across regions and vehicle types.</p>
+            <p className="text-sm uppercase tracking-[0.32em] text-slate-500">Live operations</p>
+            <h2 className="mt-2 text-3xl font-semibold text-slate-950">Fleet performance dashboard</h2>
+            <p className="mt-2 max-w-2xl text-sm text-slate-600">Track fleet utilization, maintenance load, completed trips, and fuel efficiency across regions and vehicle types.</p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-            <div className="rounded-3xl border border-white/10 bg-slate-900/80 px-5 py-4 text-sm text-slate-200 shadow-lg shadow-black/20">
-              <div className="text-slate-400">Updated</div>
-              <div className="mt-1 text-xl font-semibold text-white">Just now</div>
+            <div className="rounded-3xl border border-slate-200/80 bg-slate-50 px-5 py-4 text-sm text-slate-700 shadow-sm shadow-slate-200">
+              <div className="text-slate-500">Updated</div>
+              <div className="mt-1 text-xl font-semibold text-slate-950">Just now</div>
             </div>
-            <div className="flex flex-col gap-3 rounded-3xl border border-white/10 bg-slate-900/80 p-4 text-sm text-slate-200 shadow-lg shadow-black/20">
-              <div className="text-slate-400">Filters</div>
+            <div className="flex flex-col gap-3 rounded-3xl border border-slate-200/80 bg-slate-50 p-4 text-sm text-slate-700 shadow-sm shadow-slate-200">
+              <div className="text-slate-500">Filters</div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <select
                   value={filters.region}
                   onChange={(e) => setFilters((prev) => ({ ...prev, region: e.target.value }))}
-                  className="rounded-3xl border border-white/10 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 outline-none"
+                  className="rounded-3xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none shadow-sm"
                 >
                   <option value="">All Regions</option>
                   {filterableRegions.map((region) => (
@@ -63,7 +63,7 @@ export default function Dashboard() {
                 <select
                   value={filters.type}
                   onChange={(e) => setFilters((prev) => ({ ...prev, type: e.target.value }))}
-                  className="rounded-3xl border border-white/10 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 outline-none"
+                  className="rounded-3xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none shadow-sm"
                 >
                   <option value="">All Vehicle Types</option>
                   {filterableTypes.map((type) => (
